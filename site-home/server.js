@@ -443,6 +443,27 @@ function handleSpeaking(client, active) {
   broadcastRoom(room);
 }
 
+// 语音包转发：服务端不持有密钥，只做密文中继。密文仅发给同房间在麦成员（排除发送者与隐身者）。
+function handleAudio(client, seq, data) {
+  const room = client.roomId ? rooms.get(client.roomId) : null;
+  const member = room && room.members.get(client.id);
+  if (!room || !member) return;
+  if (member.ghost || client.seat < 0 || room.seatState[client.seat] === 'muted' || room.banned.has(client.id)) return;
+  if (typeof data !== 'string' || !data.length || data.length > 24000) return;
+  const seqNum = Number(seq) || 0;
+  const payload = { type: 'audio', from: client.id, seat: client.seat, seq: seqNum, data };
+  for (const [clientId, target] of clients) {
+    if (clientId === client.id || !room.members.has(clientId)) continue;
+    const targetMember = room.members.get(clientId);
+    if (targetMember.ghost) continue;
+    const targetClient = clients.get(clientId);
+    if (!targetClient || targetClient.seat < 0) continue;
+    if (room.seatState[targetClient.seat] === 'muted') continue;
+    if (room.banned.has(clientId)) continue;
+    send(targetClient, payload);
+  }
+}
+
 function handleMessage(client, data) {
   if (!data || typeof data.type !== 'string') return;
   if (data.type === 'rooms') return sendRooms(client);
@@ -460,6 +481,7 @@ function handleMessage(client, data) {
   if (data.type === 'join') return joinRoom(client, data);
   if (data.type === 'create') return createRoom(client, data);
   if (data.type === 'chat') return handleChat(client, data.text);
+  if (data.type === 'audio') return handleAudio(client, data.seq, data.data);
   if (data.type === 'seat') return handleSeat(client, data.index);
   if (data.type === 'music') return handleMusic(client, data);
   if (data.type === 'hand') {

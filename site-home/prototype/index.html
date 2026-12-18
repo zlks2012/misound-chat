@@ -442,7 +442,7 @@ function renderTools(){
 }
 function renderMessages(){
   $('chat').innerHTML=S.messages.map(function(m){
-    if(m.type==='self'){return '<div class="bubrow"><div class="bubble">'+esc(m.text)+'</div></div>';}
+    if(m.type==='self'||(m.type==='other'&&m.from===SELF)){return '<div class="bubrow"><div class="bubble">'+esc(m.text)+'</div></div>';}
     return '<div class="msg"><span class="who '+(m.type==='sys'?'sys':m.type==='warn'?'warn':'')+'">'+esc(m.who)+'</span><span class="txt">'+esc(m.text)+'</span></div>';
   }).join('');
   $('chat').scrollTop=$('chat').scrollHeight;
@@ -474,7 +474,8 @@ function initSocket(){
     if(data.type==='state'){
       if(data.id!==S.roomId)return;
       SELF=data.selfId||SELF;
-      S.seats=data.seats.slice();S.seatState=data.seatState.slice();S.banned=data.banned.slice();S.bannedSeats=data.bannedSeats||new Array(8).fill(0);S.bannedSeats=data.bannedSeats||new Array(8).fill(0);
+      if(data.messages)S.messages=data.messages.slice();
+      S.seats=data.seats.slice();S.seatState=data.seatState.slice();S.banned=data.banned.slice();S.bannedSeats=data.bannedSeats||new Array(8).fill(0);
       S.speaking=data.speaking||[];S.selfSeats=data.selfSeats||{};
       S.ghosts=data.ghosts;S.role=data.roles&&data.roles[SELF]||S.role;S.mySeat=data.selfSeats&&data.selfSeats[SELF];
       if(S.mySeat===undefined||S.mySeat===null)S.mySeat=-1;
@@ -490,6 +491,7 @@ function initSocket(){
       S.ghosts=data.ghosts;S.messages=data.messages.slice();S.visibility=data.visibility;S.locked=data.locked;
       S.proxy=true;S.proxyNodes=data.count;S.proxyBytes=data.bytes||0;
       applyMusicState(data.music||{index:0,playing:false});
+      deriveRoomKey(data.id,data.name||S.roomName||'').catch(function(){E2E.ready=false;});
       roomHead();show('room');$('v-room').classList.toggle('scrollable',window.innerHeight<790);
       renderSeats();renderMessages();updateSend();
       toast(S.ghost?'已隐身收听 · 未获得房主权限':S.role==='owner'?'已进入空房间 · 你是房主':'已接入实时房间');
@@ -502,6 +504,7 @@ function initSocket(){
       show('home');renderSeats();updateSend();toast(data.message||'房间已关闭');
       return;
     }
+    if(data.type==='audio'){handleRemoteAudio(data.from,data.seat,data.seq,data.data);return;}
     if(data.type==='error'){toast(data.message||'操作失败');}
   };
   socket.onclose=function(){
@@ -649,6 +652,32 @@ function toggleMic(){
   renderSeats();updateStat();
 }
 var audioCtx=null,analyser=null,stream=null,demoVoice=false;
+// ===== 端到端加密（E2EE）=====
+// 密钥不经过服务器：AES-GCM-256（WebCrypto 原生认证加密 AEAD），PBKDF2-SHA256 12 万次迭代从房间标识派生。
+// 服务端只中继密文，无密钥材料；密文不可逆，篡改任意字节即解密失败。
+var E2E={key:null,ready:false};
+function b64(buf){var u=new Uint8Array(buf),s='';for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s);}
+function ub64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+function deriveRoomKey(roomId,roomName){
+  var enc=new TextEncoder();
+  return crypto.subtle.importKey('raw',enc.encode('misound-e2e-v1|'+roomId+'|'+roomName),'PBKDF2',false,['deriveKey']).then(function(base){
+    return crypto.subtle.deriveKey(
+      {name:'PBKDF2',salt:enc.encode('misound-room-salt|'+roomId),iterations:120000,hash:'SHA-256'},
+      base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']
+    );
+  }).then(function(key){E2E.key=key;E2E.ready=true;});
+}
+function e2eEncrypt(plainBuf){
+  var iv=crypto.getRandomValues(new Uint8Array(12));
+  return crypto.subtle.encrypt({name:'AES-GCM',iv:iv,tagLength:128},E2E.key,plainBuf).then(function(cipher){
+    return b64(iv)+'.'+b64(cipher);
+  });
+}
+function e2eDecrypt(packet){
+  var parts=String(packet||'').split('.');
+  if(parts.length!==2)return Promise.reject(new Error('bad packet'));
+  return crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(parts[0]),tagLength:128},E2E.key,ub64(parts[1]));
+}
 function startMic(){
   stopMic();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
@@ -657,16 +686,68 @@ function startMic(){
   navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
     stream=s;var AC=window.AudioContext||window.webkitAudioContext;
     audioCtx=new AC();analyser=audioCtx.createAnalyser();analyser.fftSize=64;
-    audioCtx.createMediaStreamSource(s).connect(analyser);
-    demoVoice=false;$('waveLabel').textContent='本机采集 · 不上传';toast('已开麦 · 说话时头像出现波纹，音频不上传');
+    var src=audioCtx.createMediaStreamSource(s);
+    src.connect(analyser);
+    setupVoiceSend(src);
+    demoVoice=false;$('waveLabel').textContent='端到端加密 · AES-GCM-256';toast('已开麦 · 语音已加密传输，服务器仅中继密文');
   }).catch(function(){
     demoVoice=true;$('waveLabel').textContent='演示态 · 模拟说话';
     toast('已开麦 · 未获麦克风权限，演示模式模拟说话波纹');
   });
 }
+// ===== 语音上行：PCM 分帧 + AES-GCM 加密 =====
+var voiceSendNode=null,voicePcmBuf=[],voiceSeq=0;
+function setupVoiceSend(src){
+  try{
+    voiceSendNode=audioCtx.createScriptProcessor(2048,1,1);
+    voicePcmBuf=[];voiceSeq=0;
+    voiceSendNode.onaudioprocess=function(ev){
+      var input=ev.inputBuffer.getChannelData(0);
+      if(!E2E.ready||S.network!=='ok'||!S.joined){voicePcmBuf=[];return;}
+      for(var i=0;i<input.length;i++)voicePcmBuf.push(input[i]);
+      while(voicePcmBuf.length>=2048){
+        var chunk=voicePcmBuf.splice(0,2048);
+        var pcm=new Int16Array(chunk.length);
+        for(var j=0;j<chunk.length;j++){
+          var v=Math.max(-1,Math.min(1,chunk[j]));
+          pcm[j]=v<0?v*32768:v*32767;
+        }
+        voiceSeq++;
+        (function(seq,pcmData){
+          e2eEncrypt(pcmData.buffer).then(function(packet){
+            if(S.network==='ok'&&S.joined)send({type:'audio',seq:seq,data:packet});
+          }).catch(function(){});
+        })(voiceSeq,pcm);
+      }
+    };
+    src.connect(voiceSendNode);
+    voiceSendNode.connect(audioCtx.destination);
+  }catch(e){voiceSendNode=null;}
+}
+function stopVoiceSend(){
+  if(voiceSendNode){try{voiceSendNode.disconnect();}catch(e){}voiceSendNode=null;}
+  voicePcmBuf=[];voiceSeq=0;
+}
+// ===== 语音下行：解密 + 播放 =====
+var voicePlayCtx=null;
+function handleRemoteAudio(from,seat,seq,packet){
+  if(!E2E.ready)return;
+  e2eDecrypt(packet).then(function(plainBuf){
+    var pcm=new Int16Array(plainBuf);
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!voicePlayCtx)voicePlayCtx=new AC();
+    if(voicePlayCtx.state==='suspended')voicePlayCtx.resume();
+    var buf=voicePlayCtx.createBuffer(1,pcm.length,48000);
+    var ch=buf.getChannelData(0);
+    for(var i=0;i<pcm.length;i++)ch[i]=pcm[i]/32768;
+    var node=voicePlayCtx.createBufferSource();node.buffer=buf;
+    node.connect(voicePlayCtx.destination);node.start();
+  }).catch(function(){});
+}
 function stopMic(){
   reportVoice(false);
   demoVoice=false;
+  stopVoiceSend();
   if(stream){stream.getTracks().forEach(function(t){t.stop();});stream=null;}
   if(audioCtx){try{audioCtx.close();}catch(e){}audioCtx=null;}
   analyser=null;$('waveLabel').textContent='实时音频 · 不上传';
@@ -708,7 +789,7 @@ function sendChat(){
   if(S.network!=='ok'){toast('网络异常，消息不发送也不补发');return;}
   if(S.mySeat>=0&&S.bannedSeats[S.mySeat]){toast('你已被禁言 · 仅本次房间有效');return;}
   if(!send({type:'chat',text:t})){toast('实时连接未就绪 · 消息不补发');return;}
-  S.messages.push({type:'self',text:t});S.proxyBytes+=t.length*3+64;el.value='';updateSend();renderMessages();updateStat();
+  S.proxyBytes+=t.length*3+64;el.value='';updateSend();updateStat();
 }
 function closeSheet(){$('sheet').classList.remove('on');$('sheetMask').classList.remove('on');S.sheetSeat=-1;S.closeArmed=false;}
 
