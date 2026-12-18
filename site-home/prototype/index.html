@@ -86,9 +86,17 @@ h1{font-size:34px;line-height:1.32;margin:12px 0;font-weight:700;letter-spacing:
 .seat{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
 .seat .av{width:54px;height:54px;border-radius:27px;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;color:#fff;border:1.5px solid var(--line)}
 .seat.talk .av{border:2.5px solid var(--pink)}.seat.on .av{border:1.5px solid var(--cyan)}
+.seat.talking .av{border:2.5px solid var(--cyan);box-shadow:0 0 14px rgba(58,201,245,.65)}
+.seat .ripple{position:absolute;inset:-5px;border-radius:32px;border:2px solid var(--cyan);opacity:0;animation:micRipple 1.4s ease-out infinite;pointer-events:none}
+.seat .ripple.r2{animation-delay:.7s}
+@keyframes micRipple{0%{transform:scale(.9);opacity:.75}100%{transform:scale(1.5);opacity:0}}
+.seat.talking .s{color:var(--cyan)}
 .seat.muted .av{filter:grayscale(.6)}.seat.banned .av{filter:grayscale(.9);opacity:.6}
 .seat.empty .av{background:var(--surface2);border:1.5px dashed #3A416B;color:var(--dim)}
 .seat.me .av{outline:2px solid var(--green);outline-offset:2px}
+.seat .av{position:relative}
+.seat .micon{position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:9px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.seat .micon.off{background:#3A2038;border-color:var(--red)}
 .seat .n{font-size:10px;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .seat .s{font-size:9px;color:var(--cyan)}
 .seat.talk .s{color:var(--pink)}.seat.muted .s,.seat.empty .s,.seat.banned .s{color:var(--dim)}
@@ -123,7 +131,10 @@ h1{font-size:34px;line-height:1.32;margin:12px 0;font-weight:700;letter-spacing:
 .actionbar{flex:0 0 auto;height:74px;border-radius:22px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:space-evenly;padding:0 8px}
 .abtn{width:48px;height:48px;border-radius:24px;background:#222850;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .abtn.main{width:56px;height:56px;border-radius:28px;background:var(--cyan);border:0}
+.abtn.main.mic-muted{background:#4A2038;border:1px solid var(--red)}
 .abtn.leave{background:#4A2038;border-color:var(--red)}.abtn.off{opacity:.4}
+.mic-ico-on,.mic-ico-off{display:none}
+.abtn.main:not(.mic-muted) .mic-ico-on,.abtn.main.mic-muted .mic-ico-off{display:block}
 .policyitem{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
 .policyitem b{display:block;font-size:13px;margin-bottom:6px}
 .policyitem p{margin:0;font-size:11px;line-height:1.7;color:var(--muted)}
@@ -228,7 +239,7 @@ h1{font-size:34px;line-height:1.32;margin:12px 0;font-weight:700;letter-spacing:
       <button class="send" id="sendBtn" aria-label="发送"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 10 17 3.5 13.5 17l-3.2-5.3L3 10Z" fill="#6B739F"/></svg></button>
     </div>
     <div class="actionbar">
-      <button class="abtn main" id="micBtn" aria-label="麦克风"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="9" y="3" width="6" height="11" rx="3" fill="#08101F"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" stroke="#08101F" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <button class="abtn main mic-muted" id="micBtn" aria-label="开麦"><svg class="mic-ico-on" width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="9" y="3" width="6" height="11" rx="3" fill="#08101F"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" stroke="#08101F" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="mic-ico-off" width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="9" y="3" width="6" height="11" rx="3" fill="#FF6E78"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" stroke="#FF6E78" stroke-width="1.8" stroke-linecap="round"/><path d="M4 3 20 21" stroke="#FF6E78" stroke-width="2" stroke-linecap="round"/></svg></button>
       <button class="abtn" id="handBtn" aria-label="举手"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.2c0 3-2.2 5.3-5.2 5.3H11c-2.6 0-4.2-1.6-5.4-3.7L4 12.6a1.5 1.5 0 0 1 2.5-1.6L9 14" stroke="#C6CBE8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="abtn" id="manageBtn" aria-label="房间管理"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="7" height="7" rx="1.6" stroke="#C6CBE8" stroke-width="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.6" stroke="#C6CBE8" stroke-width="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.6" stroke="#C6CBE8" stroke-width="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.6" stroke="#C6CBE8" stroke-width="1.5"/></svg></button>
       <button class="abtn leave" id="leaveBtn" aria-label="离开"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4.5 9.5c5-4 10-4 15 0l-2 3.2-3-.7-1-2.4c-1.6-.5-3.4-.5-5 0l-1 2.4-3 .7-2-3.2" fill="#FF6E78"/></svg></button>
@@ -346,7 +357,7 @@ var S={
   agreed:false,nick:randomName(),view:'home',joined:false,
   role:'visitor',ghostWanted:false,adminWanted:false,ghost:false,
   roomName:'',roomId:null,visibility:'public',needHand:false,
-  seats:new Array(8).fill(null),seatState:new Array(8).fill(null),banned:[],
+  seats:new Array(8).fill(null),seatState:new Array(8).fill(null),banned:[],bannedSeats:new Array(8).fill(0),speaking:[],selfSeats:{},
   mySeat:-1,micOn:false,messages:[],network:'ok',locked:false,hand:false,
   reason:REASONS[0],sheetSeat:-1,ghosts:0,pendingCreate:false,closeArmed:false,
   proxy:false,proxyNodes:0,proxyBytes:0
@@ -356,6 +367,8 @@ var MUSIC=[
   {name:'Song 1 · 在线演示曲',artist:'SoundHelix · Public Demo',url:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',live:false},
   {name:'Lush · 电台',artist:'SomaFM · Vocals + Electronica',url:'https://ice1.somafm.com/lush-128-mp3',live:true}
 ];
+var MIC_ICON_ON='<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><rect x="9" y="3" width="6" height="11" rx="3" fill="#3AC9F5"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" stroke="#3AC9F5" stroke-width="2" stroke-linecap="round"/></svg>';
+var MIC_ICON_OFF='<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><rect x="9" y="3" width="6" height="11" rx="3" fill="#FF6E78"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" stroke="#FF6E78" stroke-width="2" stroke-linecap="round"/><path d="M4 3 20 21" stroke="#FF6E78" stroke-width="2.4" stroke-linecap="round"/></svg>';
 var music={index:0,wanted:false,loading:false,volume:70,appliedIndex:0,appliedPlaying:false};
 var musicAudio=null;
 var musicAnalyser=null;
@@ -385,15 +398,25 @@ function renderRooms(){
     return '<div class="roomcard" data-room="'+i+'"><div class="av" style="background:'+palette[i%palette.length]+'"></div><div class="info"><b>'+esc(r.name)+'</b><small>'+esc(count)+'</small></div><span class="link">加入</span></div>';
   }).join('');
 }
+function speakingSeats(){
+  var set={};
+  for(var id in S.selfSeats){
+    var seat=S.selfSeats[id];
+    if(S.speaking.indexOf(id)>=0&&seat>=0&&seat<8)set[seat]=true;
+  }
+  return set;
+}
 function renderSeats(){
-  var html='';
+  var html='',talking=speakingSeats();
   for(var i=0;i<8;i++){
-    var name=S.seats[i],st=S.seatState[i],cls='',label='点击上麦',initial='+',avStyle='';
-    if(S.banned.indexOf(i)>=0){cls='banned';label='已禁言';}
-    else if(i===S.mySeat){cls='on me';label=S.micOn?'在麦':'已静音';initial='我';avStyle='background:#2E7FA8';}
-    else if(name){cls=st==='talk'?'talk':st==='muted'?'muted':'on';label=st==='talk'?'说话中':st==='muted'?'已静音':'在麦';initial=name.slice(0,1);avStyle='background:'+AV[i%AV.length];}
+    var name=S.seats[i],st=S.seatState[i],cls='',label='点击上麦',initial='+',avStyle='',badge='';
+    var isTalking=!!talking[i];
+    if(S.bannedSeats[i]){cls='banned';label='已禁言';}
+    else if(i===S.mySeat){cls='on me'+(isTalking?' talking':'');label=isTalking?'说话中':S.micOn?'开麦中':'已闭麦';initial='我';avStyle='background:#2E7FA8';badge=S.micOn?MIC_ICON_ON:MIC_ICON_OFF;}
+    else if(name){cls=(isTalking?'talking':st==='muted'?'muted':'on');label=isTalking?'说话中':st==='muted'?'已静音':'在麦';initial=name.slice(0,1);avStyle='background:'+AV[i%AV.length];badge=st==='muted'?MIC_ICON_OFF:'';}
     else{cls='empty';}
-    html+='<div class="seat '+cls+'" data-seat="'+i+'"><div class="av" style="'+avStyle+'">'+esc(initial)+'</div><div class="n">'+esc(name||'空位')+'</div><div class="s">'+label+'</div></div>';
+    var ripple=isTalking?'<span class="ripple"></span><span class="ripple r2"></span>':'';
+    html+='<div class="seat '+cls+'" data-seat="'+i+'"><div class="av" style="'+avStyle+'">'+ripple+esc(initial)+(badge?'<span class="micon'+(badge===MIC_ICON_OFF?' off':'')+'">'+badge+'</span>':'')+'</div><div class="n">'+esc(name||'空位')+'</div><div class="s">'+label+'</div></div>';
   }
   $('seats').innerHTML=html;
   var n=S.seats.filter(Boolean).length;
@@ -407,6 +430,8 @@ function renderSeats(){
   $('msgInput').disabled=(S.ghost||S.network!=='ok');
   $('msgInput').placeholder=S.ghost?'隐身状态仅可收听':'说点什么… 匿名，别报真名';
   $('micBtn').classList.toggle('off',S.ghost);
+  $('micBtn').classList.toggle('mic-muted',!S.micOn||S.ghost);
+  $('micBtn').setAttribute('aria-label',S.micOn?'闭麦':'开麦');
   renderTools();
 }
 function renderTools(){
@@ -425,7 +450,7 @@ function renderMessages(){
 function initSocket(){
   if(socket){try{socket.close();}catch(e){}}
   socketReady=false;
-  try{socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');}
+  try{socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+(location.pathname.match(/^\/(?:chat\/)?/)||['/'])[0]+'ws');}
   catch(e){S.network='bad';$('netbar').classList.add('on');$('netbar').textContent='实时聊天连接失败 · 请刷新页面';return;}
   socket.onopen=function(){
     socketReady=true;S.network='ok';$('netbar').classList.remove('on');
@@ -449,7 +474,8 @@ function initSocket(){
     if(data.type==='state'){
       if(data.id!==S.roomId)return;
       SELF=data.selfId||SELF;
-      S.seats=data.seats.slice();S.seatState=data.seatState.slice();S.banned=data.banned.slice();
+      S.seats=data.seats.slice();S.seatState=data.seatState.slice();S.banned=data.banned.slice();S.bannedSeats=data.bannedSeats||new Array(8).fill(0);S.bannedSeats=data.bannedSeats||new Array(8).fill(0);
+      S.speaking=data.speaking||[];S.selfSeats=data.selfSeats||{};
       S.ghosts=data.ghosts;S.role=data.roles&&data.roles[SELF]||S.role;S.mySeat=data.selfSeats&&data.selfSeats[SELF];
       if(S.mySeat===undefined||S.mySeat===null)S.mySeat=-1;
       S.proxyBytes=data.bytes||S.proxyBytes;S.proxyNodes=data.count||S.proxyNodes;
@@ -460,7 +486,7 @@ function initSocket(){
     if(data.type==='joined'){
       SELF=data.selfId;S.roomId=data.id;S.joined=true;S.role=data.role||'visitor';S.mySeat=data.selfSeat;
       if(S.mySeat===undefined||S.mySeat===null)S.mySeat=-1;
-      S.seats=data.seats.slice();S.seatState=data.seatState.slice();S.banned=data.banned.slice();
+      S.seats=data.seats.slice();S.seatState=data.seatState.slice();S.banned=data.banned.slice();S.bannedSeats=data.bannedSeats||new Array(8).fill(0);
       S.ghosts=data.ghosts;S.messages=data.messages.slice();S.visibility=data.visibility;S.locked=data.locked;
       S.proxy=true;S.proxyNodes=data.count;S.proxyBytes=data.bytes||0;
       applyMusicState(data.music||{index:0,playing:false});
@@ -602,7 +628,7 @@ function wipe(){
   S.joined=false;S.mySeat=-1;S.micOn=false;S.messages=[];
   S.seats=new Array(8).fill(null);S.seatState=new Array(8).fill(null);
   S.network='ok';S.locked=false;S.hand=false;S.role='visitor';S.ghost=false;
-  S.ghosts=0;S.banned=[];S.pendingCreate=false;S.closeArmed=false;S.proxy=false;S.proxyNodes=0;S.proxyBytes=0;S.roomName='';S.roomId=null;
+  S.ghosts=0;S.banned=[];S.bannedSeats=new Array(8).fill(0);S.pendingCreate=false;S.closeArmed=false;S.proxy=false;S.proxyNodes=0;S.proxyBytes=0;S.roomName='';S.roomId=null;
   stopMic();
   if(musicAudio&&!musicAudio.paused){music.wanted=false;musicAudio.pause();}
   show('home');renderSeats();updateSend();
@@ -610,26 +636,46 @@ function wipe(){
 function leaveRoom(){var own=S.role==='owner';wipe();toast(own?'房间已销毁 · 房号与临时身份一并失效':'房间已销毁 · 临时身份与消息已清空');}
 function toggleMic(){
   if(S.ghost){toast('隐身状态不可上麦或发言');return;}
-  if(S.mySeat<0){toast('先点一个空麦位上麦');return;}
+  if(S.mySeat<0){
+    var target=-1;
+    for(var i=0;i<8;i++){if(!S.seats[i]){target=i;break;}}
+    if(target<0){toast('麦位已满 · 请等待空位');return;}
+    S.mySeat=target;S.seats[target]=S.nick;S.seatState[target]='on';stopMic();
+    send({type:'seat',index:target});
+    toast('已上麦 · 正在开麦');
+  }
   S.micOn=!S.micOn;
-  if(S.micOn)startMic();else{stopMic();toast('已静音 · 不影响文字输入');}
+  if(S.micOn)startMic();else{stopMic();toast('已闭麦 · 不影响文字输入');}
   renderSeats();updateStat();
 }
-var audioCtx=null,analyser=null,stream=null;
+var audioCtx=null,analyser=null,stream=null,demoVoice=false;
 function startMic(){
   stopMic();
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('waveLabel').textContent='演示态 · 未采集';toast('浏览器不支持采集，已切换为演示态');return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    demoVoice=true;$('waveLabel').textContent='演示态 · 模拟说话';toast('已开麦 · 演示模式，头像会随模拟音量波动');return;
+  }
   navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
     stream=s;var AC=window.AudioContext||window.webkitAudioContext;
     audioCtx=new AC();analyser=audioCtx.createAnalyser();analyser.fftSize=64;
     audioCtx.createMediaStreamSource(s).connect(analyser);
-    $('waveLabel').textContent='本机采集 · 不上传';toast('已开麦 · 音频仅在本机内存处理，不上传');
-  }).catch(function(){$('waveLabel').textContent='演示态 · 未授权';toast('未获得麦克风权限，已切换为演示态');});
+    demoVoice=false;$('waveLabel').textContent='本机采集 · 不上传';toast('已开麦 · 说话时头像出现波纹，音频不上传');
+  }).catch(function(){
+    demoVoice=true;$('waveLabel').textContent='演示态 · 模拟说话';
+    toast('已开麦 · 未获麦克风权限，演示模式模拟说话波纹');
+  });
 }
 function stopMic(){
+  reportVoice(false);
+  demoVoice=false;
   if(stream){stream.getTracks().forEach(function(t){t.stop();});stream=null;}
   if(audioCtx){try{audioCtx.close();}catch(e){}audioCtx=null;}
   analyser=null;$('waveLabel').textContent='实时音频 · 不上传';
+}
+var voiceActive=false,voiceHoldUntil=0;
+function reportVoice(active){
+  if(active===voiceActive)return;
+  voiceActive=active;
+  if(S.network==='ok'&&S.joined)send({type:'speaking',active:active});
 }
 function drawWave(){
   var c=$('wave'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);
@@ -642,13 +688,25 @@ function drawWave(){
     var bh=Math.max(3,v*h);ctx.fillStyle=data?'#3AC9F5':'#4A5280';
     ctx.fillRect(i*(w/bars)+1,(h-bh)/2,Math.max(2,w/bars-3),bh);
   }
+  var rms=0,now=Date.now();
+  if(analyser){
+    var voice=new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteFrequencyData(voice);
+    var sum=0;for(var j=0;j<voice.length;j++)sum+=voice[j]*voice[j];
+    rms=Math.sqrt(sum/voice.length)/255;
+  }else if(demoVoice){
+    rms=0.1+0.22*Math.abs(Math.sin(now/380));
+  }
+  if(rms>0.09){voiceHoldUntil=now+450;reportVoice(true);}
+  else if(voiceActive&&now>voiceHoldUntil){reportVoice(false);}
+  if(!analyser&&!demoVoice&&voiceActive){reportVoice(false);}
   requestAnimationFrame(drawWave);
 }
 function sendChat(){
   var el=$('msgInput'),t=el.value.trim();if(!t)return;
   if(S.ghost){toast('隐身状态仅可收听');return;}
   if(S.network!=='ok'){toast('网络异常，消息不发送也不补发');return;}
-  if(S.mySeat>=0&&S.banned.indexOf(S.mySeat)>=0){toast('你已被禁言 · 仅本次房间有效');return;}
+  if(S.mySeat>=0&&S.bannedSeats[S.mySeat]){toast('你已被禁言 · 仅本次房间有效');return;}
   if(!send({type:'chat',text:t})){toast('实时连接未就绪 · 消息不补发');return;}
   S.messages.push({type:'self',text:t});S.proxyBytes+=t.length*3+64;el.value='';updateSend();renderMessages();updateStat();
 }
@@ -660,7 +718,7 @@ function openSheet(i){
     html+='<h3>麦位管理</h3><div class="u"><div class="av" style="background:'+AV[i%AV.length]+'">'+esc(name.slice(0,1))+'</div><div><b>'+esc(name)+'</b><br><small>麦位 0'+(i+1)+' · 临时身份 · 仅本次房间</small></div></div>';
     if(can('mute')){
       html+='<button class="op" data-op="mute">切换静音</button>'+
-        '<button class="op" data-op="ban">'+(S.banned.indexOf(i)>=0?'解除禁言':'禁止其文字发言')+'</button>'+
+        '<button class="op" data-op="ban">'+(S.bannedSeats[i]?'解除禁言':'禁止其文字发言')+'</button>'+
         '<button class="op" data-op="down">请 TA 下麦，空出麦位 0'+(i+1)+'</button>'+
         '<button class="op danger" data-op="kick">踢出房间</button>'+
         '<button class="op" data-op="transfer">转让房主给 TA</button>';
@@ -707,10 +765,10 @@ function sheetAction(op){
   }
   if(op==='allmute'){send({type:'op',action:'allmute'});toast('全员静音 · 仅本次房间有效');}
   if(op==='alldown'){send({type:'op',action:'alldown'});toast('全员下麦 · 麦位已清空');}
-  if(op==='lock'){send({type:'op',action:'lock'});toast(S.locked?'麦位锁定已解除':'麦位已锁定 · 上麦需举手');}
+  if(op==='lock'){send({type:'op',action:'lock'});toast(S.locked?'正在解除麦位锁定':'正在锁定麦位 · 上麦需举手');}
   if(op==='visibility'){
     send({type:'op',action:'visibility'});
-    roomHead();toast('可见性已改为：'+(S.visibility==='public'?'公开':S.visibility==='code'?'仅凭房号':'隐身房间'));
+    toast('正在切换房间可见性');
   }
   if(op==='ghostlist'){send({type:'op',action:'ghostlist'});toast('已请出全部隐身听众');}
   if(op==='banall'){send({type:'op',action:'banall'});toast('已禁止全员文字发言');}
@@ -726,6 +784,7 @@ function seatClick(i){
   if(S.locked&&!S.seats[i]){toast('麦位已锁定 · 请先举手');return;}
   if(i===S.mySeat){send({type:'seat',index:i});S.mySeat=-1;S.micOn=false;stopMic();toast('已下麦');}
   else if(!S.seats[i]){
+    S.mySeat=i;S.micOn=false;stopMic();
     send({type:'seat',index:i});toast('已上麦 · 点麦克风开麦');
   }else{openSheet(i);return;}
   renderSeats();updateStat();return;

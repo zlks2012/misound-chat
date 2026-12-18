@@ -7,39 +7,42 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const HOST = process.env.HOST || '0.0.0.0';
-const PORT = Number(process.env.PORT || 80);
+const MODE = process.env.MODE || 'proxy';
+const HOST = process.env.HOST || (MODE === 'proxy' ? '127.0.0.1' : '0.0.0.0');
+const PORT = Number(process.env.PORT || (MODE === 'proxy' ? 3107 : 80));
+const HTTPS_PORT = Number(process.env.HTTPS_PORT || 443);
 const ROOT = path.resolve(__dirname);
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const OWNER_IP = '122.43.226.96';
-const HTTPS_PORT = Number(process.env.HTTPS_PORT || 443);
 const CERT_DIR = path.join(ROOT, 'certs');
 let tlsOptions = null;
-try {
-  const certificates = [
-    {
-      hostname: '0372api.top',
-      key: fs.readFileSync(path.join(CERT_DIR, '0372api.top-key.pem')),
-      cert: fs.readFileSync(path.join(CERT_DIR, '0372api.top-crt.pem')),
-      ca: fs.readFileSync(path.join(CERT_DIR, '0372api.top-chain.pem'))
-    },
-    {
-      hostname: 'zwj.76jh.com',
-      key: fs.readFileSync(path.join(CERT_DIR, 'zwj.76jh.com-key.pem')),
-      cert: fs.readFileSync(path.join(CERT_DIR, 'zwj.76jh.com-crt.pem')),
-      ca: fs.readFileSync(path.join(CERT_DIR, 'zwj.76jh.com-chain.pem'))
-    }
-  ];
-  tlsOptions = {
-    SNICallback: (servername, callback) => {
-      const name = String(servername || '').toLowerCase();
-      const match = certificates.find(item => item.hostname === name);
-      callback(null, require('tls').createSecureContext(match || certificates[0]));
-    },
-    ...certificates[0]
-  };
-} catch (_) {
-  tlsOptions = null;
+if (MODE === 'standalone') {
+  try {
+    const certificates = [
+      {
+        hostname: '0372api.top',
+        key: fs.readFileSync(path.join(CERT_DIR, '0372api.top-key.pem')),
+        cert: fs.readFileSync(path.join(CERT_DIR, '0372api.top-crt.pem')),
+        ca: fs.readFileSync(path.join(CERT_DIR, '0372api.top-chain.pem'))
+      },
+      {
+        hostname: 'zwj.76jh.com',
+        key: fs.readFileSync(path.join(CERT_DIR, 'zwj.76jh.com-key.pem')),
+        cert: fs.readFileSync(path.join(CERT_DIR, 'zwj.76jh.com-crt.pem')),
+        ca: fs.readFileSync(path.join(CERT_DIR, 'zwj.76jh.com-chain.pem'))
+      }
+    ];
+    tlsOptions = {
+      SNICallback: (servername, callback) => {
+        const name = String(servername || '').toLowerCase();
+        const match = certificates.find(item => item.hostname === name);
+        callback(null, require('tls').createSecureContext(match || certificates[0]));
+      },
+      ...certificates[0]
+    };
+  } catch (_) {
+    tlsOptions = null;
+  }
 }
 
 const MIME = {
@@ -71,7 +74,9 @@ function roomSnapshot(room) {
       return member ? member.name : null;
     }),
     seatState: room.seatState,
+    speaking: [...room.speaking],
     banned: [...room.banned],
+    bannedSeats: room.seats.map(id => (id && room.banned.has(id)) ? 1 : 0),
     ghosts,
     count: room.members.size,
     bytes: room.bytes,
@@ -111,8 +116,9 @@ function broadcastRoom(room, exceptClientId) {
       result[clientId] = member.role;
       return result;
     }, {}),
-    selfSeats: [...room.members].reduce((result, [clientId, member]) => {
-      result[clientId] = member.seat;
+    selfSeats: [...room.members].reduce((result, [clientId]) => {
+      const memberClient = clients.get(clientId);
+      result[clientId] = memberClient ? memberClient.seat : -1;
       return result;
     }, {})
   };
@@ -142,6 +148,7 @@ function makeRoom(name, visibility, locked) {
     locked: !!locked,
     seats: new Array(8).fill(null),
     seatState: new Array(8).fill(null),
+    speaking: new Set(),
     members: new Map(),
     banned: new Set(),
     messages: [],
@@ -166,6 +173,7 @@ function removeMember(client, reason) {
   const room = client.roomId ? rooms.get(client.roomId) : null;
   if (!room || !room.members.has(client.id)) return room;
   room.members.delete(client.id);
+  room.speaking.delete(client.id);
   if (client.seat >= 0) {
     room.seats[client.seat] = null;
     room.seatState[client.seat] = null;
@@ -234,9 +242,10 @@ function handleManage(client, action, seat) {
     const target = seatOwner(room, seat);
     room.seats[seat] = null;
     room.seatState[seat] = null;
-    target.seat = -1;
+    room.speaking.delete(target.id);
+    const targetClient = clients.get(target.id);
+    if (targetClient) targetClient.seat = -1;
     if (action === 'kick') {
-      const targetClient = clients.get(target.id);
       if (targetClient) {
         removeMember(targetClient, '你已被房主 / 管理员移出房间');
         send(targetClient, { type: 'closed', message: '你已被移出房间 · 临时身份已清空' });
@@ -244,19 +253,24 @@ function handleManage(client, action, seat) {
     }
   } else if (action === 'transfer' && seat >= 0 && seatOwner(room, seat) && room.ownerId === client.id) {
     const target = seatOwner(room, seat);
+    const previous = room.members.get(client.id);
     room.ownerId = target.id;
     target.role = 'owner';
-    if (member) member.role = 'visitor';
+    if (previous) previous.role = 'visitor';
     systemMessage(room, `房主已转让给 ${target.name}`);
   } else if (action === 'allmute') {
     room.seatState = room.seatState.map((state, index) => (room.seats[index] && index !== client.seat) ? 'muted' : state);
+    for (const id of room.speaking) {
+      if (id !== client.id) room.speaking.delete(id);
+    }
   } else if (action === 'alldown') {
     room.seats.forEach((id, index) => {
       if (id && id !== client.id) {
         room.seats[index] = null;
         room.seatState[index] = null;
-        const target = room.members.get(id);
-        if (target) target.seat = -1;
+        room.speaking.delete(id);
+        const targetClient = clients.get(id);
+        if (targetClient) targetClient.seat = -1;
       }
     });
   } else if (action === 'lock') {
@@ -279,8 +293,8 @@ function handleManage(client, action, seat) {
     }
     if (removed) broadcastRooms();
   } else if (action === 'banall') {
-    for (const member of room.members.values()) {
-      if (member.id !== client.id && member.seat >= 0) room.banned.add(member.id);
+    for (const memberId of room.members.keys()) {
+      if (memberId !== client.id) room.banned.add(memberId);
     }
   } else if (action === 'closeRoom') {
     return closeRoomByClient(client);
@@ -290,7 +304,8 @@ function handleManage(client, action, seat) {
 }
 
 function roomHead(room) {
-  room.messages.push({ type: 'sys', who: '系统', text: '房间可见性已更新', at: Date.now() });
+  const visibilityName = room.visibility === 'public' ? '公开' : room.visibility === 'code' ? '仅凭房号' : '隐身房间';
+  systemMessage(room, `房间可见性已更新为：${visibilityName}`);
 }
 
 function joinRoom(client, data) {
@@ -369,6 +384,7 @@ function handleSeat(client, seat) {
   seat = Number(seat);
   if (!(seat >= 0 && seat < 8)) return;
   if (member.ghost) return reply(client, { type: 'error', message: '隐身状态不可上麦' });
+  room.speaking.delete(client.id);
   if (client.seat === seat) {
     room.seats[seat] = null;
     room.seatState[seat] = null;
@@ -382,6 +398,7 @@ function handleSeat(client, seat) {
     room.seats[seat] = client.id;
     room.seatState[seat] = 'on';
     client.seat = seat;
+    client.hand = false;
   } else {
     return;
   }
@@ -389,9 +406,25 @@ function handleSeat(client, seat) {
   broadcastRoom(room);
 }
 
+function handleSpeaking(client, active) {
+  const room = client.roomId ? rooms.get(client.roomId) : null;
+  if (!room || !room.members.has(client.id)) return;
+  const member = room.members.get(client.id);
+  if (member.ghost || client.seat < 0 || room.seatState[client.seat] === 'muted' || room.banned.has(client.id)) {
+    if (room.speaking.delete(client.id)) broadcastRoom(room);
+    return;
+  }
+  if (active && room.speaking.has(client.id)) return;
+  if (!active && !room.speaking.has(client.id)) return;
+  if (active) room.speaking.add(client.id);
+  else room.speaking.delete(client.id);
+  broadcastRoom(room);
+}
+
 function handleMessage(client, data) {
   if (!data || typeof data.type !== 'string') return;
   if (data.type === 'rooms') return sendRooms(client);
+  if (data.type === 'speaking') return handleSpeaking(client, !!data.active);
   if (data.type === 'admin') {
     client.admin = client.ownerIp && !!data.admin;
     const room = client.roomId ? rooms.get(client.roomId) : null;
@@ -537,6 +570,9 @@ function parseFrames(client, chunk) {
 }
 
 const server = http.createServer((req, res) => {
+  if (MODE === 'proxy' || !tlsOptions) {
+    return serveStatic(req, res);
+  }
   if (req.url && req.url.startsWith('/.well-known/acme-challenge/')) {
     return serveStatic(req, res);
   }
@@ -548,7 +584,6 @@ const server = http.createServer((req, res) => {
 let secureServer = null;
 if (tlsOptions) {
   secureServer = https.createServer(tlsOptions, serveStatic);
-  secureServer.on('upgrade', upgradeHandler);
 }
 
 function upgradeHandler(req, socket) {
@@ -565,6 +600,7 @@ function upgradeHandler(req, socket) {
     '', ''
   ].join('\r\n'));
   socket.setNoDelay(true);
+  const remoteIp = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress;
   const client = {
     id: 'c' + (++clientSeq),
     socket,
@@ -573,7 +609,7 @@ function upgradeHandler(req, socket) {
     hand: false,
     seat: -1,
     roomId: null,
-    ownerIp: req.socket.remoteAddress === `::ffff:${OWNER_IP}` || req.socket.remoteAddress === OWNER_IP
+    ownerIp: remoteIp === `::ffff:${OWNER_IP}` || remoteIp === OWNER_IP
   };
   clients.set(client.id, client);
   socket.on('data', chunk => parseFrames(client, chunk));
@@ -587,12 +623,14 @@ function upgradeHandler(req, socket) {
 }
 
 if (secureServer) {
+  secureServer.on('upgrade', upgradeHandler);
   secureServer.listen(HTTPS_PORT, HOST, () => {
     console.log(`MISOUND secure server: https://${HOST}:${HTTPS_PORT}`);
   });
 }
 
+server.on('upgrade', upgradeHandler);
 server.listen(PORT, HOST, () => {
-  console.log(`MISOUND redirect server: http://${HOST}:${PORT}`);
+  console.log(`MISOUND ${MODE} server: http://${HOST}:${PORT}`);
 });
 ensureDefaults();
