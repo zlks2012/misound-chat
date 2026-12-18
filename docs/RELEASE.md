@@ -1,23 +1,41 @@
 # MISOUND v2.0.0
 
-Room feature update.
+房间功能优化版本。相对 v1.0.0：5 个文件变更，新增 197 行、删除 81 行。
 
-## Included
+## 服务端 server.js 修改明细
 
-All v1.0.0 capabilities, plus:
+1. **运行模式重构**：新增 `MODE` 环境变量（`proxy` / `standalone`，默认 `proxy`）。proxy 模式监听 `127.0.0.1:3107` 并直接提供静态文件（原逻辑一律做 HTTPS 重定向）；TLS 双证书与 SNI 仅在 standalone 模式加载。
+2. **说话状态同步（新增）**：房间增加 `speaking` 集合；新增 `speaking` 消息类型与 `handleSpeaking` 处理器；房间快照携带 `speaking` 字段。上麦、下麦、被禁言、被请下麦、全员静音、全员下麦、离房、踢出时均清理说话状态。
+3. **快照新增 `bannedSeats` 字段**：按麦位标记对应成员是否被禁言（0/1 数组）。
+4. **座位权威源修复**：广播中的 `selfSeats` 改为从真实客户端连接取座位（原实现读 `member.seat`，恒为 -1，导致前端"我的座位"判断错误）。
+5. **管理操作修复**：`down` / `kick` / `alldown` 现在把被操作者真实客户端连接的座位清为 -1（原实现写在错误对象上，请下麦/踢人/全员下麦后对方状态错乱）。
+6. **房主转让修复**：转让后原房主的角色正确降回 `visitor`（原实现降错了对象）。
+7. **全员禁言修复**：`banall` 覆盖房间全部成员（原实现只禁已上麦成员，未上麦者漏禁）。
+8. **可见性系统消息**：由固定的"房间可见性已更新"改为具体显示目标状态：公开 / 仅凭房号 / 隐身房间。
+9. **举手状态复位**：成员举手申请通过、成功上麦时，服务端清除其举手标记，避免状态残留。
+10. **反向代理支持**：`ownerIp` 判定支持 `x-forwarded-for` 首段（Nginx 代理后管理员 / 房主 IP 识别不再失效）；WebSocket upgrade 同时挂载到 HTTP 服务。
+11. **新增 `start-chat.cmd`**：Windows 一键启动脚本。
 
-- Ban-all now covers every member in the room, including members not seated.
-- Room visibility switch posts a concrete system message: 公开 / 仅凭房号 / 隐身房间.
-- Hand-raise state resets automatically after the member takes a seat.
-- Lock and visibility control toasts are confirmed by server-synchronized state instead of stale local state.
+## 前端 prototype/index.html 修改明细
 
-## Verified
+1. **说话波纹**：正在说话的麦位头像显示双层波纹动画与青色高亮描边。
+2. **麦克风角标**：每个麦位头像右下角显示开麦（青）/闭麦（红斜杠）小图标。
+3. **主麦克风按钮状态化**：未开麦时按钮呈红色并显示斜杠麦克风图标，`aria-label` 随状态切换。
+4. **一键上麦**：未上麦时直接点麦克风按钮，自动抢占第一个空麦位并发送 seat 消息。
+5. **声音上报**：本机采集音量超过阈值后向服务端上报 `speaking` 状态（450ms 保持时间防抖）；下麦、闭麦、离房时停止上报。
+6. **演示模式改进**：无麦克风权限或不支持的浏览器自动进入"模拟说话"演示态，波纹与说话指示照常演示。
+7. **禁言判断修正**：发言预检、麦位管理面板按钮文案、麦位渲染统一改用 `bannedSeats` 按麦位判断（原实现按序号数组判断，与按成员禁言的服务端模型不一致）。
+8. **WebSocket 路径适配子目录部署**：连接地址按 `location.pathname` 前缀自动拼接，支持 `/chat/` 反代路径（原硬编码 `/ws`）。
+9. **操作提示修正**：锁定与可见性切换改为提示"正在处理"，具体结果由服务端状态同步确认（原实现用本地旧值拼提示，显示的状态是切换前的）。
+10. **上麦状态本地同步**：点击空位上麦时立即更新本地座位状态，避免等待服务端广播期间的界面错位。
 
-- `node --check server.js` passes.
-- WebSocket regression suite: 11/11 pass (room create, join, seat ops, ban/unban, chat interception, all-down).
-- Live checks: `wss://zwj.76jh.com/chat/ws` handshake and room list frame, site pages return `200`.
+## 验证
+
+- `node --check server.js` 通过。
+- WebSocket 定向回归 **11/11 通过**：建房、加入、麦位上下、禁言 / 解禁、发言拦截、全员下麦。
+- 线上核验：`wss://zwj.76jh.com/chat/ws` 握手与房间列表正常，首页与聊天页返回 200。
 
 ## Files
 
-- `misound-chat-v2.0.0-source.zip`: full public source and design assets.
-- `misound-chat-v2.0.0-site-deploy.zip`: deployment-ready site without TLS private keys.
+- `misound-chat-v2.0.0-source.zip`: 完整公开源码与设计资产。
+- `misound-chat-v2.0.0-site-deploy.zip`: 部署站文件（不含 TLS 私钥）。
