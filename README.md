@@ -166,16 +166,15 @@ Release 页面：
 
 https://github.com/zlks2012/misound-chat/releases/tag/v1.0.0
 
-最新版本 v2.0.0 发布页面：
+最新版本 v3.0.0 发布页面：
 
-https://github.com/zlks2012/misound-chat/releases/tag/misound-chat-v2.0.0
+https://github.com/zlks2012/misound-chat/releases/tag/misound-chat-v3.0.0
 
-v2.0.0 更新内容（房间功能优化）：
+v3.0.0 更新内容（文字与语音全互通 + 端到端加密）：
 
-- 全员禁言覆盖未上麦成员
-- 可见性切换后系统消息显示具体状态（公开 / 仅凭房号 / 隐身房间）
-- 举手成功上麦后自动复位举手状态
-- 锁定与可见性操作提示由服务端状态同步确认
+- 修复他人文字消息不可见的缺陷，消息回显以服务端广播为唯一权威源
+- 语音实时互通：PCM 分帧加密上行 / 解密播放下行，服务端纯密文中继
+- 端到端加密：AES-GCM-256 + PBKDF2-SHA256 12 万次迭代，密钥不经服务器，密文不可逆、篡改即失败
 
 详见 `docs/RELEASE.md`。
 ## License
