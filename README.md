@@ -165,6 +165,19 @@ misound-chat-v1.0.0-source.zip
 Release 页面：
 
 https://github.com/zlks2012/misound-chat/releases/tag/v1.0.0
+
+最新版本 v2.0.0 发布页面：
+
+https://github.com/zlks2012/misound-chat/releases/tag/misound-chat-v2.0.0
+
+v2.0.0 更新内容（房间功能优化）：
+
+- 全员禁言覆盖未上麦成员
+- 可见性切换后系统消息显示具体状态（公开 / 仅凭房号 / 隐身房间）
+- 举手成功上麦后自动复位举手状态
+- 锁定与可见性操作提示由服务端状态同步确认
+
+详见 `docs/RELEASE.md`。
 ## License
 
 MIT
