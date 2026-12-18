@@ -87,7 +87,8 @@ function roomSnapshot(room) {
 
 function publicRooms() {
   return [...rooms.values()]
-    .filter(room => room.visibility === 'public')
+    .filter(room => room.visibility === 'public' || room.isDefault)
+    .sort((a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0))
     .slice(0, 6)
     .map(room => ({
       id: room.id,
@@ -136,7 +137,7 @@ function systemMessage(room, text, kind) {
   broadcastRoom(room);
 }
 
-function makeRoom(name, visibility, locked) {
+function makeRoom(name, visibility, locked, isDefault) {
   let id;
   do {
     id = String(1000 + Math.floor(Math.random() * 9000));
@@ -146,6 +147,8 @@ function makeRoom(name, visibility, locked) {
     name: name.slice(0, 24),
     visibility,
     locked: !!locked,
+    isDefault: !!isDefault,
+    ownerId: null,
     seats: new Array(8).fill(null),
     seatState: new Array(8).fill(null),
     speaking: new Set(),
@@ -156,8 +159,19 @@ function makeRoom(name, visibility, locked) {
     music: { index: 0, playing: false }
   };
   rooms.set(id, room);
-  systemMessage(room, '房间已创建 · 消息仅在内存中流转，最后一人退出即销毁');
+  systemMessage(room, isDefault ? '常驻房间 · 消息仅在内存中流转' : '房间已创建 · 消息仅在内存中流转，最后一人退出即销毁');
   return room;
+}
+
+function resetRoom(room) {
+  room.ownerId = null;
+  room.seats.fill(null);
+  room.seatState.fill(null);
+  room.speaking.clear();
+  room.banned.clear();
+  room.messages = [];
+  room.bytes = 0;
+  room.music = { index: 0, playing: false };
 }
 
 function ensureDefaults() {
@@ -166,7 +180,7 @@ function ensureDefaults() {
     ['午夜点歌台', 'public', false],
     ['雨声自习室', 'public', false]
   ];
-  defaults.forEach(([name, visibility, locked]) => makeRoom(name, visibility, locked));
+  defaults.forEach(([name, visibility, locked]) => makeRoom(name, visibility, locked, true));
 }
 
 function removeMember(client, reason) {
@@ -181,8 +195,12 @@ function removeMember(client, reason) {
   }
   const remaining = [...room.members.keys()];
   if (!remaining.length) {
-    rooms.delete(room.id);
     client.roomId = null;
+    if (room.isDefault) {
+      resetRoom(room);
+    } else {
+      rooms.delete(room.id);
+    }
     broadcastRooms();
     return null;
   }
@@ -331,6 +349,10 @@ function joinRoom(client, data) {
   client.seat = -1;
   if (isRoomOwner) {
     room.ownerId = client.id;
+    if (isFirstMember && room.isDefault) {
+      room.banned.clear();
+      systemMessage(room, '房间已重置 · 欢迎回来');
+    }
     if (data.create) {
       room.seats[0] = client.id;
       room.seatState[0] = 'on';
