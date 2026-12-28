@@ -38,9 +38,17 @@
 
 - `site-home/server.js`
 - `site-home/prototype/index.html`
+- `package.json`（GitHub Packages npm 软件包配置）
+- `.github/workflows/publish-package.yml`（自动发布软件包工作流）
 - `README.md`
 - `docs/RELEASE.md`
 - `docs/RELEASE-v3.0.0.md`（v3.0.0 历史发布说明）
 - `.gitignore`（忽略运行日志 `site-home/*.log`）
+
+## 发布附件
+
+- `misound-chat-v3.1.0-source.zip`：完整公开源码与设计资产。
+- `misound-chat-v3.1.0-site-deploy.zip`：部署站文件（不含 TLS 私钥）。
+- GitHub Packages npm 软件包：`@zlks2012/misound-chat@3.1.0`。
 
 历史版本说明见 `docs/RELEASE-v3.0.0.md`。

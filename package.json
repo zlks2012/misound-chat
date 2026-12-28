@@ -1,0 +1,51 @@
+{
+  "name": "@zlks2012/misound-chat",
+  "version": "3.1.0",
+  "description": "觅声 MISOUND — 匿名文字/语音聊天房（Node.js + WebSocket + HTTPS，零第三方依赖）",
+  "license": "MIT",
+  "main": "site-home/server.js",
+  "bin": {
+    "misound-chat": "site-home/server.js"
+  },
+  "files": [
+    "site-home/server.js",
+    "site-home/index.html",
+    "site-home/prototype/",
+    "site-home/assets/",
+    "site-home/start-chat.cmd",
+    "docs/",
+    "h5-prototype/",
+    "icon-assets/",
+    "README.md",
+    "README.en.md",
+    "README.es.md",
+    "README.ja.md",
+    "README.ko.md",
+    "README.ru.md"
+  ],
+  "scripts": {
+    "start": "node site-home/server.js",
+    "check": "node --check site-home/server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zlks2012/misound-chat.git"
+  },
+  "homepage": "https://github.com/zlks2012/misound-chat#readme",
+  "bugs": {
+    "url": "https://github.com/zlks2012/misound-chat/issues"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "keywords": [
+    "misound",
+    "anonymous-chat",
+    "websocket",
+    "chat-room",
+    "e2ee"
+  ]
+}

@@ -56,6 +56,25 @@ icon-assets/             图标与设计资产
 deliverables/            设计稿截图
 ```
 
+## 安装软件包
+
+除直接下载源码外，本项目也发布为 GitHub Packages 的 npm 软件包：
+
+```bash
+npm install @zlks2012/misound-chat --registry=https://npm.pkg.github.com
+```
+
+或全局安装后直接启动：
+
+```bash
+npm install -g @zlks2012/misound-chat --registry=https://npm.pkg.github.com
+misound-chat
+```
+
+- 软件包页面：<https://github.com/zlks2012/misound-chat/pkgs/npm/misound-chat>
+- 需要 Node.js 18 或更高版本；安装 GitHub Packages 需使用带有 `read:packages` 权限的 GitHub 账号登录 npm。
+- 发布由 `.github/workflows/publish-package.yml` 自动完成（发布 Release 或手动触发）。
+
 ## 快速启动
 
 要求：
@@ -185,7 +204,7 @@ const OWNER_IP = '你的IP';
 - 双端语音测试（虚拟麦克风）：双方真实采集并端到端加密，A 收到并解密播放 B 的 145 帧语音、B 收到并解密播放 A 的 161 帧语音，均含有效音频能量，说话状态同步正常。
 - 390×844 手机视口实测：页面横向溢出 0，音乐条溢出 0，房间视图无需滚动；线上聊天页返回 200。
 
-**变更文件**：`site-home/server.js`、`site-home/prototype/index.html`、`README.md`、`docs/RELEASE.md`、`docs/RELEASE-v3.0.0.md`、`.gitignore`。
+**变更文件**：`site-home/server.js`、`site-home/prototype/index.html`、`package.json`、`.github/workflows/publish-package.yml`、`README.md`、`docs/RELEASE.md`、`docs/RELEASE-v3.0.0.md`、`.gitignore`。
 
 ---
 
