@@ -6,9 +6,8 @@ MISOUND는 익명 텍스트 채팅 웹사이트입니다. 실시간 방, 8개 �
 
 ## 사이트
 
-- 기본 도메인: <https://0372api.top>
-- 보조 도메인: <https://zwj.76jh.com>
-- 채팅방: <https://0372api.top/prototype/>
+- 사이트 주소: <https://zwj.76jh.com/chat/>
+- 채팅방: <https://zwj.76jh.com/chat/prototype/>
 
 ## 주요 기능
 

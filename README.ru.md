@@ -6,9 +6,8 @@ MISOUND — это сайт анонимных текстовых чатов с 
 
 ## Сайт
 
-- Основной домен: <https://0372api.top>
-- Дополнительный домен: <https://zwj.76jh.com>
-- Чат: <https://0372api.top/prototype/>
+- Адрес сайта: <https://zwj.76jh.com/chat/>
+- Чат: <https://zwj.76jh.com/chat/prototype/>
 
 ## Возможности
 

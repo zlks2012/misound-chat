@@ -6,9 +6,8 @@ MISOUND は、リアルタイムルーム、8席の状態管理、ルームオ�
 
 ## サイト
 
-- 主要ドメイン: <https://0372api.top>
-- 予備ドメイン: <https://zwj.76jh.com>
-- チャットルーム: <https://0372api.top/prototype/>
+- サイトURL: <https://zwj.76jh.com/chat/>
+- チャットルーム: <https://zwj.76jh.com/chat/prototype/>
 
 ## 主な機能
 

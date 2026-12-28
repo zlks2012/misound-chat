@@ -6,9 +6,8 @@ MISOUND es un sitio de chat de texto anónimo con salas en tiempo real, ocho asi
 
 ## Sitio
 
-- Dominio principal: <https://0372api.top>
-- Dominio secundario: <https://zwj.76jh.com>
-- Sala de chat: <https://0372api.top/prototype/>
+- Sitio web: <https://zwj.76jh.com/chat/>
+- Sala de chat: <https://zwj.76jh.com/chat/prototype/>
 
 ## Funciones
 

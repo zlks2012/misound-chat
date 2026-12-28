@@ -6,9 +6,8 @@ MISOUND is an anonymous text-chat room website with realtime rooms, eight seat s
 
 ## Live Site
 
-- Primary domain: <https://0372api.top>
-- Secondary domain: <https://zwj.76jh.com>
-- Chat room: <https://0372api.top/prototype/>
+- Site: <https://zwj.76jh.com/chat/>
+- Chat room: <https://zwj.76jh.com/chat/prototype/>
 
 ## Features
 
