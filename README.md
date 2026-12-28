@@ -266,7 +266,7 @@ const OWNER_IP = '你的IP';
 - v1.0.0：<https://github.com/zlks2012/misound-chat/releases/tag/v1.0.0>
 - v2.0.0：<https://github.com/zlks2012/misound-chat/releases/tag/misound-chat-v2.0.0>
 - v3.0.0：<https://github.com/zlks2012/misound-chat/releases/tag/misound-chat-v3.0.0>
-- v3.1.0：源码已更新至 `main` 分支，标签 `misound-chat-v3.1.0`。
+- v3.1.0：<https://github.com/zlks2012/misound-chat/releases/tag/misound-chat-v3.1.0>
 
 各版本详细说明见 `docs/RELEASE.md`（当前版本）与 `docs/RELEASE-v3.0.0.md`（v3.0.0 历史说明）。
 
