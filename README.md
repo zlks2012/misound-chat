@@ -6,9 +6,9 @@
 
 ## 在线地址
 
-- 主域名：<https://0372api.top>
+- 主域名：<https://zwj.76jh.com>
 - 备用域名：<https://zwj.76jh.com>
-- 聊天房：<https://0372api.top/prototype/>
+- 聊天房：<https://zwj.76jh.com/prototype/>
 
 ## 功能
 
