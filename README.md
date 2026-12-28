@@ -27,20 +27,15 @@
 - 通过 SNI 支持多个域名的 HTTPS 证书。
 
 
-<img width="1102" height="1163" alt="QQ_2026-11-15_23-05-23" src="https://github.com/user-attachments/assets/2f401752-a2f3-46d1-93ad-2edbc4eb9965" />
+## 界面预览（v3.1.0 最新界面）
 
-<img width="732" height="968" alt="QQ_2026-11-15_23-05-34" src="https://github.com/user-attachments/assets/32c9be0c-c00e-4fbf-8393-7559d5321d9a" />
+<img width="270" alt="进入页 · 选择临时头像" src="deliverables/screens/01-进入页.png" /> <img width="270" alt="文字语音房 · 头像与聊天气泡" src="deliverables/screens/02-文字语音房.png" /> <img width="270" alt="麦位管理" src="deliverables/screens/03-麦位管理.png" />
 
-<img width="633" height="953" alt="QQ_2026-11-15_23-05-42" src="https://github.com/user-attachments/assets/9a67eab4-775a-4f34-84b4-8da141a789fc" />
+<img width="270" alt="电台与音源面板" src="deliverables/screens/05-电台与音源.png" /> <img width="270" alt="隐私与数据" src="deliverables/screens/04-隐私与数据.png" /> <img width="270" alt="隐私同意弹窗" src="deliverables/screens/06-隐私同意弹窗.png" />
 
+<img width="270" alt="隐私政策正文" src="deliverables/screens/07-隐私政策正文.png" /> <img width="270" alt="安全与举报" src="deliverables/screens/08-安全与举报.png" />
 
-
-<img width="647" height="958" alt="QQ_2026-11-15_23-06-01" src="https://github.com/user-attachments/assets/27de4025-0750-48d9-ad00-b8bb3ce01a8b" />
-
-
-<img width="753" height="989" alt="QQ_2026-11-15_23-06-08" src="https://github.com/user-attachments/assets/cd057f2c-a13a-447f-8a62-abe35b0fcb1d" />
-
-
+> 以上截图由最新版本实际页面在 390×844 手机视口下截取（2x 清晰度），完整文件见 `deliverables/screens/`。
 
 ## 项目结构
 
@@ -204,7 +199,11 @@ const OWNER_IP = '你的IP';
 - 双端语音测试（虚拟麦克风）：双方真实采集并端到端加密，A 收到并解密播放 B 的 145 帧语音、B 收到并解密播放 A 的 161 帧语音，均含有效音频能量，说话状态同步正常。
 - 390×844 手机视口实测：页面横向溢出 0，音乐条溢出 0，房间视图无需滚动；线上聊天页返回 200。
 
-**变更文件**：`site-home/server.js`、`site-home/prototype/index.html`、`package.json`、`.github/workflows/publish-package.yml`、`README.md`、`docs/RELEASE.md`、`docs/RELEASE-v3.0.0.md`、`.gitignore`。
+**文档与图片**
+- 更新 `deliverables/screens/` 全套 8 张最新界面截图（390×844 手机视口、2x 清晰度）：进入页（头像选择）、文字语音房、麦位管理、隐私与数据、电台与音源、隐私同意弹窗、隐私政策正文、安全与举报。
+- 更新 `site-home/assets/app-preview.png` 为最新进入页预览图；README 界面预览替换为上述最新截图。
+
+**变更文件**：`site-home/server.js`、`site-home/prototype/index.html`、`site-home/assets/app-preview.png`、`package.json`、`.github/workflows/publish-package.yml`、`README.md`、`docs/RELEASE.md`、`docs/RELEASE-v3.0.0.md`、`.gitignore`、`deliverables/screens/`。
 
 ---
 

@@ -38,6 +38,8 @@
 
 - `site-home/server.js`
 - `site-home/prototype/index.html`
+- `site-home/assets/app-preview.png`（最新进入页预览图）
+- `deliverables/screens/`（8 张 v3.1.0 最新界面截图）
 - `package.json`（GitHub Packages npm 软件包配置）
 - `.github/workflows/publish-package.yml`（自动发布软件包工作流）
 - `README.md`
