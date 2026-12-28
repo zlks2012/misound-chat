@@ -14,6 +14,10 @@ const HTTPS_PORT = Number(process.env.HTTPS_PORT || 443);
 const ROOT = path.resolve(__dirname);
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const OWNER_IP = '122.43.226.96';
+const AVATAR_IDS = ['cat', 'dog', 'fox', 'panda', 'koala', 'tiger', 'lion', 'frog', 'monkey', 'rabbit', 'penguin', 'bird', 'owl', 'whale', 'octopus', 'unicorn', 'bee', 'butterfly', 'flower', 'clover', 'moon', 'star', 'fire', 'orange'];
+function pickAvatar(value) {
+  return AVATAR_IDS.includes(value) ? value : AVATAR_IDS[Math.floor(Math.random() * AVATAR_IDS.length)];
+}
 const CERT_DIR = path.join(ROOT, 'certs');
 let tlsOptions = null;
 if (MODE === 'standalone') {
@@ -72,6 +76,10 @@ function roomSnapshot(room) {
     seats: room.seats.map(id => {
       const member = id ? room.members.get(id) : null;
       return member ? member.name : null;
+    }),
+    seatAvatars: room.seats.map(id => {
+      const member = id ? room.members.get(id) : null;
+      return member ? member.avatar : null;
     }),
     seatState: room.seatState,
     speaking: [...room.speaking],
@@ -340,6 +348,7 @@ function joinRoom(client, data) {
   const member = {
     id: client.id,
     name,
+    avatar: pickAvatar(data.avatar),
     role: isRoomOwner ? 'owner' : 'visitor',
     seat: -1,
     ghost: canGhost && !!data.ghost
@@ -393,7 +402,7 @@ function handleChat(client, text) {
   if (room.banned.has(client.id)) return reply(client, { type: 'error', message: '你已被禁止文字发言' });
   const clean = String(text || '').trim().slice(0, 200);
   if (!clean) return;
-  room.messages.push({ type: 'other', who: member.name, text: clean, from: client.id, at: Date.now() });
+  room.messages.push({ type: 'other', who: member.name, avatar: member.avatar, text: clean, from: client.id, at: Date.now() });
   room.bytes += clean.length * 3 + 64;
   if (room.messages.length > 80) room.messages.splice(0, room.messages.length - 80);
   broadcastRoom(room);
