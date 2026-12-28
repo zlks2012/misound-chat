@@ -6,9 +6,8 @@
 
 ## 在线地址
 
-- 主域名：<https://zwj.76jh.com>
-- 备用域名：<https://zwj.76jh.com>
-- 聊天房：<https://zwj.76jh.com/prototype/>
+- 网站地址：<https://zwj.76jh.com/chat/>
+- 聊天房入口：<https://zwj.76jh.com/chat/prototype/>
 
 ## 功能
 
